@@ -1,8 +1,8 @@
 {
   "name": "dsh-brutal",
   "version": "0.1.3",
-  "description": "为 DeepSeek Harness Web 打造的明日方舟风格机能主题。",
-  "keywords": ["deepseek-harness", "theme", "主题", "明日方舟", "机能风"],
+  "description": "为 DeepSeek Harness Web 打造的机能风主题。",
+  "keywords": ["deepseek-harness", "theme", "主题", "机能风"],
   "type": "module",
   "main": "./src/host.js",
   "exports": {
