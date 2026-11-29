@@ -1,6 +1,6 @@
 # DSH Brutal
 
-**DeepSeek Harness Web 的机能风主题。** 以冰蓝与海军蓝为主色，配合网格背景、斜纹提示、硬朗直角和克制的交互动效。
+**DeepSeek Harness 网页版与桌面版的机能风主题。** 以冰蓝与海军蓝为主色，配合网格背景、斜纹提示、硬朗直角和克制的交互动效。
 
 ## 主题特点
 
@@ -14,24 +14,25 @@
 
 ## 安装
 
-需要 DeepSeek Harness Web。将本仓库克隆到本地后，在项目目录运行：
+将本仓库克隆到本地后，在项目目录运行 `npm pack` 生成安装包。
+
+网页版安装：
 
 ```powershell
-npm pack
-npx @deepseek-ai/dsh plugin --profile web add .\dsh-brutal-0.1.3.tgz
+npx @deepseek-ai/dsh plugin --profile web add .\dsh-brutal-0.1.4.tgz
 ```
 
-也可以直接使用项目目录下的 `dsh-brutal-0.1.3.tgz` 安装包：
+桌面版首次打开后会创建独立的 `desktop` 配置。完全退出桌面版后，用客户端自带的 `dsh` 命令安装，再重新打开 App。Windows 可以在“应用 → 管理 dsh 命令”中启用该命令。
 
 ```powershell
-npx @deepseek-ai/dsh plugin --profile web add "D:/path/to/dsh-brutal/dsh-brutal-0.1.3.tgz"
+dsh plugin --profile desktop add .\dsh-brutal-0.1.4.tgz
 ```
 
-安装后重启 Web 服务并刷新页面。若已安装 `dsh` 命令，可用 `dsh` 代替 `npx @deepseek-ai/dsh`。
+网页版安装后重启 Web 服务并刷新页面。桌面主窗口每次启动时播放主题入场动画，网页版在首次访问同一地址时播放。桌面原生加载屏和弹出菜单由 Harness 自身绘制。
 
 ## 推理等级与动效
 
-在输入框的模型菜单中打开“推理等级”。滑块档位由当前模型提供。拖动或使用方向键调整档位，松手或短暂停顿后自动应用；按 `Home` / `End` 可跳至首档或末档，按 `Enter` 可立即确认。切换到最高档时，现有背景网格会播放蓝紫色动画。
+在输入框的模型菜单中打开“推理等级”。滑块档位由当前模型提供。使用鼠标或手指点按、拖动，松开后自动应用。键盘可使用方向键或 `Home` / `End` 选档，短暂停顿后自动应用，也可按 `Enter` 立即确认。切换到最高档时，现有背景网格会播放蓝紫色动画。
 
 ## 从源码构建
 
@@ -43,7 +44,7 @@ npm run build
 npm pack
 ```
 
-本主题面向 DeepSeek Harness `0.2.2-rc.5` Web 界面。主题通过 Harness 客户端插件接口加载，相关说明见[客户端插件文档](https://deepseek-harness.github.io/deepseek-harness/en/reference/subsystems/client-modules)。
+本主题面向 DeepSeek Harness `0.2.2` 系列的客户端界面。主题通过 Harness 客户端插件接口加载，相关说明见[客户端插件文档](https://deepseek-harness.github.io/deepseek-harness/en/reference/subsystems/client-modules)。
 
 ## 许可
 

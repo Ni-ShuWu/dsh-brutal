@@ -1,7 +1,7 @@
 {
   "name": "dsh-brutal",
-  "version": "0.1.3",
-  "description": "为 DeepSeek Harness Web 打造的机能风主题。",
+  "version": "0.1.4",
+  "description": "为 DeepSeek Harness 网页版和桌面版打造的机能风主题。",
   "keywords": ["deepseek-harness", "theme", "主题", "机能风"],
   "type": "module",
   "main": "./src/host.js",

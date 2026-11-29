@@ -650,6 +650,8 @@ html[data-dsh-brutal] .brutal-effort-slider {
   position: relative;
   margin: 2px 0;
   direction: ltr;
+  touch-action: none;
+  user-select: none;
 }
 
 html[data-dsh-brutal] .brutal-effort-slider input {
@@ -666,6 +668,13 @@ html[data-dsh-brutal] .brutal-effort-slider input {
   opacity: 0;
   cursor: ew-resize;
   touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+@media (any-pointer: coarse) {
+  html[data-dsh-brutal] .brutal-effort-slider input {
+    block-size: 44px;
+  }
 }
 
 html[data-dsh-brutal] .brutal-effort-slider input:disabled {

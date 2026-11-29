@@ -3,6 +3,29 @@ const effortOptionSelector = 'button[role="menuitemradio"]'
 const plainCodeSelector = '.md-code-block pre:not(:has(.line)) > code'
 const anchoredMenuSelector = '[role="menu"][data-anchor-side]'
 const rangeKeys = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End', 'PageUp', 'PageDown'])
+const windowsMenuSelector = '[data-windows-menu]'
+
+function styleWindowsMenu() {
+  const shadow = document.querySelector(windowsMenuSelector)?.shadowRoot
+  if (!shadow) return null
+  const style = document.createElement('style')
+  style.textContent = `
+    [role="menubar"] > button {
+      border: 1px solid transparent;
+      border-radius: 0;
+      color: var(--brutal-secondary);
+    }
+    [role="menubar"] > button:hover,
+    [role="menubar"] > button[aria-expanded="true"] {
+      border-color: var(--brutal-stroke);
+      border-block-end-color: var(--brutal-accent);
+      background: var(--brutal-hover);
+      color: var(--brutal-ink);
+    }
+  `
+  shadow.append(style)
+  return style
+}
 
 function readEffortChoices(menu) {
   if (menu.getAttribute('role') !== 'menu') return null
@@ -74,7 +97,6 @@ function mountEffortSlider(menu, group, onMaximum) {
 
   let choices = []
   let pointerId = null
-  let trackBounds
   let commitTimer = 0
   const originalTabIndexes = new Map()
   const originalAriaHidden = group.getAttribute('aria-hidden')
@@ -99,7 +121,11 @@ function mountEffortSlider(menu, group, onMaximum) {
     window.clearTimeout(commitTimer)
     commitTimer = 0
     const option = choices[input.valueAsNumber]
-    if (!option?.isConnected || option.disabled || option.getAttribute('aria-checked') === 'true') return
+    if (!option?.isConnected || option.disabled) {
+      restoreSelection()
+      return
+    }
+    if (option.getAttribute('aria-checked') === 'true') return
     option.click()
     if (choices.length > 1 && option === choices.at(-1)) onMaximum()
   }
@@ -113,35 +139,43 @@ function mountEffortSlider(menu, group, onMaximum) {
   })
 
   function movePointer(event) {
-    if (event.pointerId !== pointerId || !trackBounds?.width) return
-    const progress = Math.max(0, Math.min(1, (event.clientX - trackBounds.left) / trackBounds.width))
+    if (event.pointerId !== pointerId) return
+    const bounds = track.getBoundingClientRect()
+    if (!bounds.width) return
+    const progress = Math.max(0, Math.min(1, (event.clientX - bounds.left) / bounds.width))
+    input.value = String(Math.round(progress * (choices.length - 1)))
     wrapper.style.setProperty('--brutal-progress', `${progress * 100}%`)
+    renderValue()
   }
 
   input.addEventListener('pointerdown', event => {
-    if (!event.isPrimary || event.button !== 0) return
+    if (!event.isPrimary || event.button !== 0 || pointerId !== null || input.disabled) return
+    event.preventDefault()
     window.clearTimeout(commitTimer)
     commitTimer = 0
     pointerId = event.pointerId
-    trackBounds = track.getBoundingClientRect()
+    input.setPointerCapture(pointerId)
+    input.focus({ preventScroll: true })
     wrapper.setAttribute('data-dragging', '')
     movePointer(event)
   })
 
   function endPointer(event) {
     if (event.pointerId !== pointerId) return
+    if (event.type === 'pointerup') movePointer(event)
     pointerId = null
     wrapper.removeAttribute('data-dragging')
-    if (event.type === 'pointercancel') {
+    if (event.type !== 'pointerup') {
       restoreSelection()
       return
     }
     renderValue()
     commitTimer = window.setTimeout(commit, 90)
   }
-  window.addEventListener('pointermove', movePointer)
-  window.addEventListener('pointerup', endPointer)
-  window.addEventListener('pointercancel', endPointer)
+  input.addEventListener('pointermove', movePointer)
+  input.addEventListener('pointerup', endPointer)
+  input.addEventListener('pointercancel', endPointer)
+  input.addEventListener('lostpointercapture', endPointer)
   input.addEventListener('keydown', event => {
     if (rangeKeys.has(event.key)) event.stopPropagation()
     if (event.key === 'Enter') {
@@ -177,9 +211,6 @@ function mountEffortSlider(menu, group, onMaximum) {
     },
     dispose() {
       window.clearTimeout(commitTimer)
-      window.removeEventListener('pointermove', movePointer)
-      window.removeEventListener('pointerup', endPointer)
-      window.removeEventListener('pointercancel', endPointer)
       menu.removeEventListener('focusin', redirectFocus)
       delete group.dataset.brutalEffortOptions
       if (originalAriaHidden === null) group.removeAttribute('aria-hidden')
@@ -222,36 +253,58 @@ function mountOverlay(overlay) {
 
 let introHandled = false
 
-function playFirstVisitIntro() {
+function playIntro(desktop) {
   if (introHandled) return
-  introHandled = true
 
-  try {
-    const key = 'dsh-brutal:intro-seen'
-    if (localStorage.getItem(key)) return
-    localStorage.setItem(key, '1')
-  } catch {
-    // A browser that blocks storage can still play the intro once per document.
+  if (!desktop) {
+    try {
+      const key = 'dsh-brutal:intro-seen'
+      if (localStorage.getItem(key)) return
+      localStorage.setItem(key, '1')
+    } catch {
+      // A browser that blocks storage can still play the intro once per document.
+    }
   }
 
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  let dismiss
+  function show() {
+    if (desktop && (document.hidden || !document.hasFocus())) return
+    window.removeEventListener('focus', show)
+    document.removeEventListener('visibilitychange', show)
+    if (introHandled) return
+    introHandled = true
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
 
-  const intro = document.createElement('div')
-  intro.dataset.brutalIntro = ''
-  const title = document.createElement('span')
-  title.textContent = 'DeepSeek Harness'
-  intro.append(title)
-  return mountOverlay(intro)
+    const intro = document.createElement('div')
+    intro.dataset.brutalIntro = ''
+    const title = document.createElement('span')
+    title.textContent = 'DeepSeek Harness'
+    intro.append(title)
+    dismiss = mountOverlay(intro)
+  }
+  if (desktop) {
+    // Electron can load the renderer while its window is still hidden.
+    window.addEventListener('focus', show)
+    document.addEventListener('visibilitychange', show)
+  }
+  show()
+  return () => {
+    window.removeEventListener('focus', show)
+    document.removeEventListener('visibilitychange', show)
+    dismiss?.()
+  }
 }
 
 function apply(ctx) {
   const root = document.documentElement
+  const desktop = window.location.protocol === 'dsh-app:' || typeof window.dshDesktopBoot?.ready === 'function'
   const style = document.createElement('style')
   style.id = 'dsh-brutal-theme'
   style.textContent = stylesheet
   document.head.append(style)
   root.setAttribute('data-dsh-brutal', '')
-  const dismissIntro = playFirstVisitIntro()
+  const dismissIntro = playIntro(desktop)
+  let windowsMenuStyle = desktop ? styleWindowsMenu() : null
   let maximumTimer = 0
 
   function playMaximum() {
@@ -309,6 +362,9 @@ function apply(ctx) {
     for (const menu of sliders.keys()) if (!menu.isConnected) menus.add(menu)
     for (const menu of menus) refreshMenu(menu)
     for (const code of codeBlocks) if (code.isConnected) numberPlainCode(code)
+    if (desktop && !windowsMenuStyle?.isConnected && records.some(record => record.addedNodes.length)) {
+      windowsMenuStyle = styleWindowsMenu()
+    }
   })
 
   for (const menu of document.querySelectorAll(modelMenuSelector)) refreshMenu(menu)
@@ -321,6 +377,7 @@ function apply(ctx) {
 
   ctx.on('dispose', () => {
     dismissIntro?.()
+    windowsMenuStyle?.remove()
     window.clearTimeout(maximumTimer)
     document.querySelector('[data-brutal-maximum]')?.removeAttribute('data-brutal-maximum')
     observer.disconnect()
