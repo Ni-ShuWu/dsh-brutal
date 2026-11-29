@@ -2,6 +2,8 @@
 
 **DeepSeek Harness 网页版与桌面版的机能风主题。** 以冰蓝与海军蓝为主色，配合网格背景、斜纹提示、硬朗直角和克制的交互动效。
 
+![DSH Brutal 0.1.4 在 DeepSeek Harness 网页版中的实际运行截图](docs/images/dsh-brutal-preview.png)
+
 ## 主题特点
 
 - 浅色界面采用接近白色的冰蓝，深色界面采用海军蓝；强调色统一为蓝色系。
