@@ -4,6 +4,12 @@
   initial-value: transparent;
 }
 
+@property --brutal-scan-y {
+  syntax: '<percentage>';
+  inherits: false;
+  initial-value: -15%;
+}
+
 /* Theme tokens follow the appearance selected in Harness. */
 html[data-dsh-brutal] {
   --brutal-field: #edf7ff;
@@ -31,7 +37,10 @@ html[data-dsh-brutal] {
   --brutal-code-head: #e0ecfb;
   --brutal-code-ink: #1c3857;
   --brutal-code-gutter: #4e6a86;
-  --brutal-warning: #8d5524;
+  --brutal-code-constant: #0059a8;
+  --brutal-code-keyword: #0756a4;
+  --brutal-code-string: #214b71;
+  --brutal-code-string-expression: #214e86;
   --brutal-mono: "Cascadia Mono", "SFMono-Regular", Consolas, "Liberation Mono", monospace;
 }
 
@@ -61,7 +70,53 @@ html[data-dsh-brutal] body[data-ds-dark-theme] {
   --brutal-code-head: #1d3b5b;
   --brutal-code-ink: #e0eeff;
   --brutal-code-gutter: #94b5d6;
+  --brutal-code-constant: #82c2ff;
+  --brutal-code-keyword: #83baff;
+  --brutal-code-string: #a8cdff;
+  --brutal-code-string-expression: #95bfff;
+}
+
+html[data-dsh-brutal][data-brutal-preset]:not([data-brutal-preset="ice"]) body {
+  --brutal-field: color-mix(in srgb, var(--brutal-paper), var(--brutal-accent) 4%);
+  --brutal-field-ink: var(--brutal-ink);
+  --brutal-field-muted: var(--brutal-muted);
+  --brutal-sider: color-mix(in srgb, var(--brutal-paper), var(--brutal-ink) 5%);
+  --brutal-raised: color-mix(in srgb, var(--brutal-panel), var(--brutal-accent) 10%);
+  --brutal-rule: color-mix(in srgb, var(--brutal-stroke), var(--brutal-panel) 38%);
+  --brutal-corner: var(--brutal-accent);
+  --brutal-hover: color-mix(in srgb, var(--brutal-panel), var(--brutal-accent) 10%);
+  --brutal-active: color-mix(in srgb, var(--brutal-panel), var(--brutal-accent) 18%);
+  --brutal-rail: var(--brutal-stroke);
+  --brutal-grid: color-mix(in srgb, var(--brutal-accent) 12%, transparent);
+  --brutal-stripe: color-mix(in srgb, var(--brutal-accent), var(--brutal-stroke) 28%);
+  --brutal-code: color-mix(in srgb, var(--brutal-paper), var(--brutal-panel) 30%);
+  --brutal-code-head: var(--brutal-raised);
+  --brutal-code-ink: var(--brutal-ink);
+  --brutal-code-gutter: var(--brutal-muted);
+  --brutal-code-string-expression: var(--brutal-code-string);
+}
+
+/* Event colors follow light/dark appearance independently of the UI preset. */
+html[data-dsh-brutal] body {
+  --brutal-warning: #8d5524;
+  --brutal-success: #176546;
+  --brutal-error: #a1293c;
+  --brutal-maximum: #6537bd;
+  --brutal-approval-grid: rgb(172 122 0 / 70%);
+  --brutal-danger-grid: rgb(196 30 52 / 70%);
+  --brutal-question-grid: rgb(13 129 66 / 70%);
+  --brutal-agent-grid: rgb(0 121 150 / 48%);
+}
+
+html[data-dsh-brutal] body[data-ds-dark-theme] {
   --brutal-warning: #edb378;
+  --brutal-success: #8ed9af;
+  --brutal-error: #ff9ca9;
+  --brutal-maximum: #ccb4ff;
+  --brutal-approval-grid: rgb(255 212 67 / 75%);
+  --brutal-danger-grid: rgb(255 85 111 / 75%);
+  --brutal-question-grid: rgb(88 236 147 / 72%);
+  --brutal-agent-grid: rgb(72 218 255 / 55%);
 }
 
 html[data-dsh-brutal] body {
@@ -93,6 +148,10 @@ html[data-dsh-brutal] body {
   --dsw-alias-brand-text: var(--brutal-accent);
   --dsw-alias-link: var(--brutal-accent);
   --dsw-alias-state-business-primary: var(--brutal-accent);
+  --dsw-alias-state-error-primary: var(--brutal-error);
+  --dsw-alias-state-error-secondary: var(--brutal-error);
+  --dsw-alias-state-success-primary: var(--brutal-success);
+  --dsw-alias-state-success-secondary: var(--brutal-success);
   --dsw-alias-label-primary-foreground: var(--brutal-accent-ink);
   --dsw-alias-interactive-bg-hover: var(--brutal-hover);
   --dsw-alias-interactive-bg-hover-solid: var(--brutal-hover);
@@ -124,7 +183,7 @@ html[data-dsh-brutal] ::-webkit-scrollbar-thumb {
 }
 
 html[data-dsh-brutal] :is([data-phase][class$="_root"], [data-phase][class*="_root "]) {
-  --brutal-grid-flash: var(--brutal-grid);
+  --brutal-grid-flash: var(--brutal-active-grid, var(--brutal-grid));
   background-color: var(--brutal-field);
   background-image:
     linear-gradient(var(--brutal-grid-flash) 1px, transparent 1px),
@@ -132,6 +191,68 @@ html[data-dsh-brutal] :is([data-phase][class$="_root"], [data-phase][class*="_ro
     radial-gradient(circle, var(--brutal-grid-flash) 1px, transparent 1px);
   background-position: -1px -1px, -1px -1px, -1px -1px;
   background-size: 56px 56px, 56px 56px, 14px 14px;
+}
+
+html[data-dsh-brutal] [data-brutal-agent-active] {
+  --brutal-active-grid: var(--brutal-agent-grid);
+}
+
+html[data-dsh-brutal] [data-brutal-full-access] {
+  --brutal-active-grid: color-mix(in srgb, var(--brutal-danger-grid) 52%, transparent);
+}
+
+html[data-dsh-brutal] :is([data-brutal-sweep], [data-brutal-full-access]) {
+  position: relative;
+  isolation: isolate;
+}
+
+html[data-dsh-brutal] [data-brutal-sweep="approval"] { --brutal-sweep-ink: var(--brutal-approval-grid); }
+html[data-dsh-brutal] [data-brutal-sweep="danger"] { --brutal-sweep-ink: var(--brutal-danger-grid); }
+html[data-dsh-brutal] [data-brutal-sweep="question"] { --brutal-sweep-ink: var(--brutal-question-grid); }
+html[data-dsh-brutal] [data-brutal-sweep="agent"] { --brutal-sweep-ink: var(--brutal-agent-grid); }
+
+html[data-dsh-brutal] [data-brutal-sweep]::before,
+html[data-dsh-brutal] [data-brutal-full-access]::after {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  content: '';
+  pointer-events: none;
+  background-image:
+    linear-gradient(var(--brutal-scan-ink) 1px, transparent 1px),
+    linear-gradient(90deg, var(--brutal-scan-ink) 1px, transparent 1px),
+    radial-gradient(circle, var(--brutal-scan-ink) 1px, transparent 1px);
+  background-position: -1px -1px;
+  background-size: 56px 56px, 56px 56px, 14px 14px;
+}
+
+html[data-dsh-brutal] [data-brutal-sweep]::before {
+  --brutal-scan-ink: var(--brutal-sweep-ink);
+}
+
+html[data-dsh-brutal] [data-brutal-full-access]::after {
+  --brutal-scan-ink: var(--brutal-danger-grid);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html[data-dsh-brutal] [data-brutal-sweep]::before,
+  html[data-dsh-brutal] [data-brutal-full-access]::after {
+    mask-image: linear-gradient(to bottom, transparent calc(var(--brutal-scan-y) - 15%),
+      black var(--brutal-scan-y), transparent calc(var(--brutal-scan-y) + 15%));
+  }
+
+  html[data-dsh-brutal] [data-brutal-sweep]::before {
+    animation: brutal-feedback-scan 800ms linear;
+  }
+
+  html[data-dsh-brutal] [data-brutal-full-access]::after {
+    animation: brutal-feedback-scan 2s linear 5;
+  }
+
+  @keyframes brutal-feedback-scan {
+    from { --brutal-scan-y: -15%; }
+    to { --brutal-scan-y: 115%; }
+  }
 }
 
 html[data-dsh-brutal] :is([data-phase][class$="_root"], [data-slot="sidebar"], [data-sidebar-right-guide]) {
@@ -216,6 +337,25 @@ html[data-dsh-brutal] :where(button, [role="button"], input[type="button"], inpu
 html[data-dsh-brutal] :where(button, [role="button"]):is([aria-pressed="true"], [aria-expanded="true"], [aria-selected="true"], [aria-checked="true"]) {
   --brutal-button-edge: var(--brutal-accent);
   --brutal-button-mark: var(--brutal-accent);
+}
+
+/* The composer also uses its primary button for Stop, whose icon is a square. */
+html[data-dsh-brutal] [data-composer-card] button:is([class$="_primary"], [class*="_primary "]):not(:has(> svg > rect)) {
+  --brutal-button-edge: var(--brutal-accent);
+  --brutal-button-mark: color-mix(in srgb, var(--brutal-accent-ink) 50%, transparent);
+  background-color: var(--brutal-accent);
+  color: var(--brutal-accent-ink);
+}
+
+html[data-dsh-brutal] [data-composer-card] button:is([class$="_primary"], [class*="_primary "]):not(:has(> svg > rect), :disabled):hover {
+  background-color: var(--dsw-alias-button-primary-hover);
+}
+
+html[data-dsh-brutal] [data-composer-card] button:is([class$="_primary"], [class*="_primary "]):not(:has(> svg > rect)):disabled {
+  --brutal-button-edge: var(--brutal-stroke);
+  --brutal-button-mark: var(--brutal-corner);
+  background-color: var(--brutal-active);
+  color: var(--brutal-muted);
 }
 
 /* Navigation and inline tools already have their own grouping and hover states. */
@@ -482,28 +622,109 @@ html[data-dsh-brutal] :is([role="alertdialog"], [data-approval-key], [class$="_w
   --brutal-stripe: var(--brutal-warning);
 }
 
+html[data-dsh-brutal] [role="alert"]:has(> :is([class$="_success"], [class*="_success "])) {
+  --brutal-stripe: var(--brutal-success);
+}
+
+html[data-dsh-brutal] .brutal-theme-settings {
+  color: var(--brutal-ink);
+}
+
+html[data-dsh-brutal] .brutal-theme-presets {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  gap: 8px;
+  min-inline-size: 0;
+  padding: 0;
+  border: 0;
+}
+
+html[data-dsh-brutal] .brutal-theme-presets legend {
+  margin-block-end: 8px;
+  font-weight: 600;
+}
+
+html[data-dsh-brutal] .brutal-theme-presets label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-block-size: 44px;
+  padding: 8px;
+  border: 1px solid var(--brutal-stroke);
+  background: var(--brutal-panel);
+  cursor: pointer;
+}
+
+html[data-dsh-brutal] .brutal-theme-presets label:has(input:checked) {
+  border-color: var(--brutal-accent);
+  background: var(--brutal-active);
+}
+
+html[data-dsh-brutal] .brutal-theme-presets input {
+  flex: none;
+  margin: 0;
+  accent-color: var(--brutal-accent);
+}
+
+html[data-dsh-brutal] .brutal-theme-swatch {
+  display: inline-flex;
+  border: 1px solid var(--brutal-stroke);
+}
+
+html[data-dsh-brutal] .brutal-theme-swatch span {
+  display: block;
+  inline-size: 16px;
+  block-size: 20px;
+  border-block-end: 3px solid var(--swatch-accent);
+  background: linear-gradient(90deg, var(--swatch-paper) 50%, var(--swatch-panel) 50%);
+}
+
+html[data-dsh-brutal] .brutal-theme-actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-block-start: 12px;
+}
+
+html[data-dsh-brutal] .brutal-theme-actions button {
+  min-block-size: 44px;
+  padding: 6px 12px;
+  border: 1px solid var(--brutal-stroke);
+  background: var(--brutal-panel);
+  color: var(--brutal-ink);
+  font: inherit;
+}
+
+html[data-dsh-brutal] .brutal-theme-actions button:last-child:not(:disabled) {
+  background: var(--brutal-accent);
+  color: var(--brutal-accent-ink);
+}
+
+html[data-dsh-brutal] .brutal-theme-actions button:disabled {
+  color: var(--brutal-muted);
+}
+
+html[data-dsh-brutal] .brutal-theme-settings [role="alert"] {
+  color: var(--brutal-error);
+}
+
 html[data-dsh-brutal] .md-code-block {
   --dsl-code-block-background: var(--brutal-code) !important;
   --dsl-code-block-banner-background-color: var(--brutal-code-head) !important;
   --dsl-code-block-border-radius: 0px !important;
   --brutal-code-indent: calc(max(2ch, var(--dsl-code-block-line-number-width, 2ch)) + 20px);
   --shiki-foreground: var(--brutal-code-ink);
-  --shiki-token-constant: #0059a8;
-  --shiki-token-keyword: #0756a4;
-  --shiki-token-string: #214b71;
-  --shiki-token-string-expression: #214e86;
+  --shiki-token-constant: var(--brutal-code-constant);
+  --shiki-token-keyword: var(--brutal-code-keyword);
+  --shiki-token-string: var(--brutal-code-string);
+  --shiki-token-string-expression: var(--brutal-code-string-expression);
   --shiki-token-comment: var(--brutal-code-gutter);
   border: 1px solid var(--brutal-stroke);
   background-color: var(--brutal-code);
   box-shadow: 3px 3px 0 var(--brutal-shadow);
   color: var(--brutal-code-ink);
-}
-
-html[data-dsh-brutal] body[data-ds-dark-theme] .md-code-block {
-  --shiki-token-constant: #82c2ff;
-  --shiki-token-keyword: #83baff;
-  --shiki-token-string: #a8cdff;
-  --shiki-token-string-expression: #95bfff;
 }
 
 html[data-dsh-brutal] .md-code-block [data-code-block-banner] {
@@ -533,16 +754,13 @@ html[data-dsh-brutal] .md-code-block pre {
   tab-size: 4;
 }
 
-html[data-dsh-brutal] .md-code-block pre code {
-  counter-reset: brutal-line;
-}
-
-html[data-dsh-brutal] .md-code-block pre code:has(> .line) {
+html[data-dsh-brutal] .md-code-block:not([data-line-numbers="true"]) pre > code:has(> .line) {
   display: block;
+  counter-reset: brutal-line;
   white-space: normal;
 }
 
-html[data-dsh-brutal] .md-code-block:not([data-line-numbers="true"]) pre code > .line {
+html[data-dsh-brutal] .md-code-block:not([data-line-numbers="true"]) pre > code > .line {
   display: block;
   position: relative;
   min-height: 1lh;
@@ -551,7 +769,7 @@ html[data-dsh-brutal] .md-code-block:not([data-line-numbers="true"]) pre code > 
   white-space: pre;
 }
 
-html[data-dsh-brutal] .md-code-block pre code > .line::before,
+html[data-dsh-brutal] .md-code-block pre > code > .line::before,
 html[data-dsh-brutal] .md-code-block pre[data-brutal-lines]::before {
   box-sizing: border-box;
   color: var(--brutal-code-gutter);
@@ -562,12 +780,24 @@ html[data-dsh-brutal] .md-code-block pre[data-brutal-lines]::before {
   padding-inline-end: 8px;
 }
 
-html[data-dsh-brutal] .md-code-block:not([data-line-numbers="true"]) pre code > .line::before {
+html[data-dsh-brutal] .md-code-block:not([data-line-numbers="true"]) pre > code > .line::before,
+html[data-dsh-brutal] .md-code-block[data-line-numbers="true"] pre > code > .line::before {
+  white-space: nowrap;
+  overflow-wrap: normal;
+}
+
+html[data-dsh-brutal] .md-code-block:not([data-line-numbers="true"]) pre > code > .line::before {
   content: counter(brutal-line);
   position: absolute;
   inset-block: 0;
   inset-inline-start: 0;
   inline-size: calc(var(--brutal-code-indent) - 8px);
+}
+
+html[data-dsh-brutal] .md-code-block[data-line-numbers="true"] pre > code > .line::before {
+  /* Harness reserves the digit width plus a separate gap before the source. */
+  box-sizing: content-box;
+  padding-inline-end: 5px;
 }
 
 html[data-dsh-brutal] .md-code-block pre[data-brutal-lines] {
@@ -618,11 +848,7 @@ html[data-dsh-brutal] [data-brutal-effort][data-maximum] {
   --brutal-effort-fill:
     repeating-linear-gradient(-55deg, transparent 0 4px, rgb(255 255 255 / 38%) 4px 8px),
     linear-gradient(90deg, #254dd6, #7438db 65%, #9b62ed);
-  --brutal-effort-state: #6537bd;
-}
-
-html[data-dsh-brutal] body[data-ds-dark-theme] [data-brutal-effort][data-maximum] {
-  --brutal-effort-state: #ccb4ff;
+  --brutal-effort-state: var(--brutal-maximum);
 }
 
 html[data-dsh-brutal] .brutal-effort-header {
@@ -872,7 +1098,7 @@ html[data-dsh-brutal] .brutal-effort-slider input::-moz-range-thumb {
   }
 
   @keyframes brutal-maximum-sweep {
-    0%, 100% { --brutal-grid-flash: var(--brutal-grid); }
+    0%, 100% { --brutal-grid-flash: var(--brutal-active-grid, var(--brutal-grid)); }
     30% { --brutal-grid-flash: rgb(55 135 255 / 55%); }
     65% { --brutal-grid-flash: rgb(147 90 255 / 48%); }
   }
