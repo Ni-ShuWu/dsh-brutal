@@ -1,9 +1,233 @@
 const modelMenuSelector = '[data-model-menu], [id$="-menu"]'
 const effortOptionSelector = 'button[role="menuitemradio"]'
-const plainCodeSelector = '.md-code-block pre:not(:has(.line)) > code'
+const plainCodeSelector = '.md-code-block:not([data-line-numbers="true"]) pre:not(:has(.line)) > code'
 const anchoredMenuSelector = '[role="menu"][data-anchor-side]'
 const rangeKeys = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End', 'PageUp', 'PageDown'])
 const windowsMenuSelector = '[data-windows-menu]'
+const presetStorageKey = 'dsh-brutal:theme-preset'
+const gridSelector = '[data-phase][class$="_root"], [data-phase][class*="_root "]'
+const interactionSelector = '[data-approval-key], [data-question-key]'
+const fullAccess = 'danger-full-access'
+
+function mountGridFeedback(ctx) {
+  const seen = new Set()
+  const queue = []
+  let sweepGrid
+  let fullAccessGrid
+  let agentGrid
+  let sweepTimer = 0
+  let fullAccessTimer = 0
+
+  function nextSweep() {
+    if (sweepTimer || !queue.length) return
+    sweepGrid = document.querySelector(gridSelector)
+    const kind = queue.shift()
+    if (sweepGrid) {
+      void sweepGrid.offsetWidth
+      sweepGrid.dataset.brutalSweep = kind
+      sweepTimer = window.setTimeout(() => {
+        delete sweepGrid.dataset.brutalSweep
+        sweepTimer = 0
+        nextSweep()
+      }, 800)
+    }
+  }
+
+  function sweep(kind) {
+    queue.push(kind)
+    nextSweep()
+  }
+
+  function flashFullAccess() {
+    fullAccessGrid?.removeAttribute('data-brutal-full-access')
+    window.clearTimeout(fullAccessTimer)
+    fullAccessGrid = document.querySelector(gridSelector)
+    if (!fullAccessGrid) return
+    void fullAccessGrid.offsetWidth
+    fullAccessGrid.dataset.brutalFullAccess = ''
+    fullAccessTimer = window.setTimeout(() => {
+      delete fullAccessGrid.dataset.brutalFullAccess
+    }, 10000)
+  }
+
+  ctx.inject?.(['sessions'], scope => {
+    const { sessions } = scope
+    scope.effect(() => {
+      let activeSession
+      let releaseSession = () => {}
+
+      function clearAgentGrid() {
+        agentGrid?.removeAttribute('data-brutal-agent-active')
+        agentGrid = undefined
+      }
+
+      function watchMainSession() {
+        const selected = Object.values(sessions.list.getSnapshot().byId)
+          .find(session => session.retainedBy.mainView > 0)
+        const session = selected && sessions.binding(selected.id)?.session
+        if (session === activeSession) return
+        releaseSession()
+        activeSession = session
+        if (!session) return
+
+        const permissions = session.projections.faceOf('permissions')
+        const inbox = session.projections.faceOf('inbox')
+        const permissionValue = () => permissions.getSnapshot()?.currentValue
+        const incomingIds = () => {
+          const folders = inbox.getSnapshot()
+          if (!folders) return []
+          return [...folders['next-turn'], ...folders['next-step']]
+            .filter(message => message.source?.kind === 'agent-message' &&
+              message.source.senderSessionId !== selected.id)
+            .map(message => message.id)
+        }
+        let permission = permissionValue()
+        const incoming = new Set(incomingIds())
+
+        // The main view owns the live session even while its conversation header is hidden.
+        const unsubscribers = [
+          permissions.subscribe(() => {
+            const next = permissionValue()
+            if (permission !== undefined && permission !== fullAccess && next === fullAccess) flashFullAccess()
+            permission = next
+          }),
+          inbox.subscribe(() => {
+            const fresh = incomingIds().filter(id => !incoming.has(id))
+            if (fresh.length) sweep('agent')
+            for (const id of fresh) incoming.add(id)
+          }),
+          session.subscribe(updateAgentGrid),
+        ]
+        updateAgentGrid()
+        releaseSession = () => {
+          for (const unsubscribe of unsubscribers) unsubscribe()
+          clearAgentGrid()
+        }
+
+        function updateAgentGrid() {
+          const { running, subagent } = session.getSnapshot()
+          if (!running || subagent == null) {
+            clearAgentGrid()
+            return
+          }
+          const grid = document.querySelector(gridSelector)
+          if (!grid || agentGrid === grid) return
+          clearAgentGrid()
+          agentGrid = grid
+          agentGrid.dataset.brutalAgentActive = ''
+        }
+      }
+
+      const unwatch = sessions.list.subscribe(watchMainSession)
+      watchMainSession()
+      return () => {
+        unwatch()
+        releaseSession()
+      }
+    })
+  })
+
+  return {
+    check(card) {
+      const approval = card.dataset.approvalKey
+      const key = approval === undefined ? `question:${card.dataset.questionKey}` : `approval:${approval}`
+      if (!card.isConnected || seen.has(key)) return
+      seen.add(key)
+      if (approval === undefined) {
+        sweep('question')
+        return
+      }
+
+      const warning = card.querySelector('[class*="_warningTrigger"]')
+      const title = card.querySelector('[class*="_headline"]')?.textContent ?? ''
+      // Harness 0.2.2 includes the requested sandbox mode before the justification.
+      const dangerous = warning || title.split(/[:：]/, 1)[0].includes(fullAccess)
+      sweep(dangerous ? 'danger' : 'approval')
+    },
+    dispose() {
+      window.clearTimeout(sweepTimer)
+      window.clearTimeout(fullAccessTimer)
+      sweepGrid?.removeAttribute('data-brutal-sweep')
+      fullAccessGrid?.removeAttribute('data-brutal-full-access')
+      agentGrid?.removeAttribute('data-brutal-agent-active')
+    },
+  }
+}
+
+function mountThemeSettings(ctx, root) {
+  let saved = defaultPreset
+  try {
+    const stored = localStorage.getItem(presetStorageKey)
+    if (Object.hasOwn(themePresets, stored)) saved = stored
+  } catch {
+    // Keep the default available when the renderer blocks storage.
+  }
+  root.dataset.brutalPreset = saved
+
+  ctx.inject?.(['slots'], ({ slots }) => {
+    slots.inject('settings.section', () => {
+      const { createElement: h, useEffect, useState } = require('react')
+      const language = () => root.lang.toLowerCase().startsWith('zh') ? 'zh' : 'en'
+      const title = () => language() === 'zh' ? 'Brutal 主题' : 'Brutal Theme'
+
+      function ThemeSettings() {
+        const chinese = language() === 'zh'
+        const [committed, setCommitted] = useState(saved)
+        const [preview, setPreview] = useState(saved)
+        const [storageError, setStorageError] = useState(false)
+        useEffect(() => () => {
+          if (root.hasAttribute('data-dsh-brutal')) root.dataset.brutalPreset = saved
+        }, [])
+
+        function select(id) {
+          root.dataset.brutalPreset = id
+          setPreview(id)
+          setStorageError(false)
+        }
+
+        function save() {
+          try {
+            localStorage.setItem(presetStorageKey, preview)
+            saved = preview
+            setCommitted(preview)
+            setStorageError(false)
+          } catch {
+            setStorageError(true)
+          }
+        }
+
+        return h('div', { className: 'brutal-theme-settings' },
+          h('fieldset', { className: 'brutal-theme-presets' },
+            h('legend', null, chinese ? '预设配色' : 'Color presets'),
+            ...Object.entries(themePresets).map(([id, preset]) => h('label', { key: id },
+              h('input', {
+                type: 'radio', name: 'dsh-brutal-preset', value: id,
+                checked: preview === id, onChange: () => select(id),
+              }),
+              h('span', { className: 'brutal-theme-swatch', 'aria-hidden': true },
+                ...Object.entries(preset.swatches).map(([scheme, colors]) => h('span', {
+                  key: scheme,
+                  'data-scheme': scheme,
+                  style: { '--swatch-paper': colors[0], '--swatch-panel': colors[1], '--swatch-accent': colors[2] },
+                })),
+              ),
+              preset.labels[language()],
+            )),
+          ),
+          h('div', { className: 'brutal-theme-actions' },
+            h('button', { type: 'button', disabled: committed === preview, onClick: () => select(committed) },
+              chinese ? '取消预览' : 'Cancel preview'),
+            h('button', { type: 'button', disabled: committed === preview, onClick: save },
+              chinese ? '应用主题' : 'Apply theme'),
+          ),
+          storageError && h('p', { role: 'alert' }, chinese ? '无法保存主题偏好。' : 'Could not save the theme preference.'),
+        )
+      }
+
+      return slots.register({ name: 'settings.section', id: 'dsh-brutal', label: title }, ThemeSettings)
+    })
+  })
+}
 
 function styleWindowsMenu() {
   const shadow = document.querySelector(windowsMenuSelector)?.shadowRoot
@@ -303,13 +527,15 @@ function apply(ctx) {
   style.textContent = stylesheet
   document.head.append(style)
   root.setAttribute('data-dsh-brutal', '')
+  mountThemeSettings(ctx, root)
+  const feedback = mountGridFeedback(ctx)
   const dismissIntro = playIntro(desktop)
   let windowsMenuStyle = desktop ? styleWindowsMenu() : null
   let maximumTimer = 0
 
   function playMaximum() {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
-    const canvas = document.querySelector('[data-phase][class$="_root"], [data-phase][class*="_root "]')
+    const canvas = document.querySelector(gridSelector)
     if (!canvas) return
     window.clearTimeout(maximumTimer)
     canvas.removeAttribute('data-brutal-maximum')
@@ -356,7 +582,13 @@ function apply(ctx) {
           for (const nested of node.querySelectorAll(anchoredMenuSelector)) markPermissionMenu(nested)
           if (node.matches(plainCodeSelector)) codeBlocks.add(node)
           for (const nested of node.querySelectorAll(plainCodeSelector)) codeBlocks.add(nested)
+          if (node.matches(interactionSelector)) feedback.check(node)
+          for (const nested of node.querySelectorAll(interactionSelector)) feedback.check(nested)
         }
+      } else if (record.attributeName === 'data-line-numbers') {
+        for (const code of target.querySelectorAll('pre > code')) codeBlocks.add(code)
+      } else if (record.attributeName === 'data-approval-key' || record.attributeName === 'data-question-key') {
+        if (target.matches(interactionSelector)) feedback.check(target)
       }
     }
     for (const menu of sliders.keys()) if (!menu.isConnected) menus.add(menu)
@@ -370,9 +602,10 @@ function apply(ctx) {
   for (const menu of document.querySelectorAll(modelMenuSelector)) refreshMenu(menu)
   for (const menu of document.querySelectorAll(anchoredMenuSelector)) markPermissionMenu(menu)
   for (const code of document.querySelectorAll(plainCodeSelector)) numberPlainCode(code)
+  for (const card of document.querySelectorAll(interactionSelector)) feedback.check(card)
   observer.observe(document.body, {
     subtree: true, childList: true, characterData: true, attributes: true,
-    attributeFilter: ['aria-checked', 'disabled', 'role'],
+    attributeFilter: ['aria-checked', 'disabled', 'role', 'data-line-numbers', 'data-approval-key', 'data-question-key'],
   })
 
   ctx.on('dispose', () => {
@@ -381,10 +614,12 @@ function apply(ctx) {
     window.clearTimeout(maximumTimer)
     document.querySelector('[data-brutal-maximum]')?.removeAttribute('data-brutal-maximum')
     observer.disconnect()
+    feedback.dispose()
     for (const slider of sliders.values()) slider.dispose()
     for (const pre of document.querySelectorAll('[data-brutal-lines]')) delete pre.dataset.brutalLines
     for (const menu of document.querySelectorAll('[data-brutal-permissions]')) delete menu.dataset.brutalPermissions
     root.removeAttribute('data-dsh-brutal')
+    delete root.dataset.brutalPreset
     style.remove()
   })
 }

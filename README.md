@@ -16,21 +16,27 @@
 
 ## 安装
 
-将本仓库克隆到本地后，在项目目录运行 `npm pack` 生成安装包。
-
 网页版安装：
 
 ```powershell
-npx @deepseek-ai/dsh plugin --profile web add .\dsh-brutal-0.1.4.tgz
+npx @deepseek-ai/dsh plugin --profile web add dsh-brutal
 ```
 
 桌面版首次打开后会创建独立的 `desktop` 配置。完全退出桌面版后，用客户端自带的 `dsh` 命令安装，再重新打开 App。Windows 可以在“应用 → 管理 dsh 命令”中启用该命令。
 
 ```powershell
-dsh plugin --profile desktop add .\dsh-brutal-0.1.4.tgz
+dsh plugin --profile desktop add dsh-brutal
 ```
 
+使用本地安装包时，在仓库目录运行 `npm pack`，然后将上述命令中的 `dsh-brutal` 替换为 `.\dsh-brutal-0.2.0.tgz`。
+
 网页版安装后重启 Web 服务并刷新页面。桌面主窗口每次启动时播放主题入场动画，网页版在首次访问同一地址时播放。桌面原生加载屏和弹出菜单由 Harness 自身绘制。
+
+## 预设配色与网格提示
+
+在「设置 → Brutal 主题」中选择冰蓝、石墨或琥珀即可实时预览。选择「应用主题」后，桌面客户端重新启动或在同一浏览器中重新打开同一网址时会恢复该配色。取消预览或关闭设置会恢复上次应用的配色。每套预设都跟随 Harness 的亮色和暗色设置。
+
+普通权限请求、危险权限请求和 Agent 提问分别触发一次黄色、红色和绿色的网格扫屏。切换到「完全权限」后，红色扫屏持续 10 秒。收到其他 Agent 的消息时，会话以青色扫屏提示。由其他 Agent 启动的子 Agent 在运行期间保持青色网格高亮。开启系统的「减少动态效果」时，扫屏改为静态网格提示。
 
 ## 推理等级与动效
 
