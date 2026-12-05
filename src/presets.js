@@ -1,8 +1,8 @@
 export const themePresets = {
   ice: {
     labels: { zh: '冰蓝', en: 'Ice Blue' },
-    light: { paper: '#eff6fc', panel: '#f9fcff', accent: '#175ca8' },
-    dark: { paper: '#132439', panel: '#172c44', accent: '#8cc0ff' },
+    light: { paper: '#eff6fc', panel: '#f9fcff', ink: '#142c42', accent: '#175ca8' },
+    dark: { paper: '#132439', panel: '#172c44', ink: '#e2edff', accent: '#8cc0ff' },
   },
   graphite: {
     labels: { zh: '石墨', en: 'Graphite' },
