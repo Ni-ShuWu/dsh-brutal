@@ -5,6 +5,13 @@ const anchoredMenuSelector = '[role="menu"][data-anchor-side]'
 const rangeKeys = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End', 'PageUp', 'PageDown'])
 const windowsMenuSelector = '[data-windows-menu]'
 const presetStorageKey = 'dsh-brutal:theme-preset'
+const customColors = {
+  paper: { zh: '背景', en: 'Background' },
+  panel: { zh: '面板', en: 'Surface' },
+  ink: { zh: '文字', en: 'Text' },
+  accent: { zh: '强调色', en: 'Accent' },
+}
+const hexColor = /^#[0-9a-f]{6}$/i
 const gridSelector = '[data-phase][class$="_root"], [data-phase][class*="_root "]'
 const interactionSelector = '[data-approval-key], [data-question-key]'
 const fullAccess = 'danger-full-access'
@@ -154,15 +161,56 @@ function mountGridFeedback(ctx) {
   }
 }
 
+function normalizePalette(palette, fallback) {
+  return Object.fromEntries(Object.entries(fallback).map(([scheme, colors]) => [scheme,
+    Object.fromEntries(Object.entries(colors).map(([token, color]) => {
+      const input = palette?.[scheme]?.[token]
+      return [token, typeof input === 'string' && hexColor.test(input) ? input.toLowerCase() : color]
+    })),
+  ]))
+}
+
+function accentText(accent) {
+  const channels = accent.slice(1).match(/../g).map(hex => {
+    const value = Number.parseInt(hex, 16) / 255
+    return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4
+  })
+  const luminance = channels[0] * 0.2126 + channels[1] * 0.7152 + channels[2] * 0.0722
+  return luminance > 0.179 ? '#000000' : '#ffffff'
+}
+
 function mountThemeSettings(ctx, root) {
-  let saved = defaultPreset
+  let saved = { preset: defaultPreset, custom: defaultCustomPalette }
   try {
     const stored = localStorage.getItem(presetStorageKey)
-    if (Object.hasOwn(themePresets, stored)) saved = stored
+    if (Object.hasOwn(themePresets, stored)) {
+      saved.preset = stored
+    } else if (stored) {
+      const { preset, custom } = JSON.parse(stored)
+      if (typeof preset === 'string' && (preset === 'custom' || Object.hasOwn(themePresets, preset))) {
+        saved = { preset, custom: normalizePalette(custom, defaultCustomPalette) }
+      }
+    }
   } catch {
     // Keep the default available when the renderer blocks storage.
   }
-  root.dataset.brutalPreset = saved
+
+  const customStyle = document.createElement('style')
+  document.head.append(customStyle)
+
+  function applyPalette(preset, palette) {
+    customStyle.textContent = preset === 'custom'
+      ? Object.entries(palette).map(([scheme, colors]) => {
+        const mode = scheme === 'dark' ? '[data-ds-dark-theme]' : ':not([data-ds-dark-theme])'
+        const tokens = Object.entries({ ...colors, 'accent-ink': accentText(colors.accent) })
+          .map(([token, color]) => `--brutal-${token}: ${color};`).join(' ')
+        return `html[data-dsh-brutal][data-brutal-preset="custom"] body${mode} { ${tokens} }`
+      }).join('\n')
+      : ''
+    root.dataset.brutalPreset = preset
+  }
+
+  applyPalette(saved.preset, saved.custom)
 
   ctx.inject?.(['slots'], ({ slots }) => {
     slots.inject('settings.section', () => {
@@ -171,35 +219,66 @@ function mountThemeSettings(ctx, root) {
       const title = () => language() === 'zh' ? 'Brutal 主题' : 'Brutal Theme'
 
       function ThemeSettings() {
-        const chinese = language() === 'zh'
+        const locale = language()
+        const chinese = locale === 'zh'
         const [committed, setCommitted] = useState(saved)
-        const [preview, setPreview] = useState(saved)
+        const [preview, setPreview] = useState(saved.preset)
+        const [draft, setDraft] = useState(saved.custom)
         const [storageError, setStorageError] = useState(false)
+        const palette = normalizePalette(draft, committed.custom)
+        const valid = Object.values(draft).every(colors => Object.values(colors).every(color => hexColor.test(color)))
+        const dirty = committed.preset !== preview || (preview === 'custom' &&
+          (!valid || JSON.stringify(committed.custom) !== JSON.stringify(palette)))
+
         useEffect(() => () => {
-          if (root.hasAttribute('data-dsh-brutal')) root.dataset.brutalPreset = saved
+          if (root.hasAttribute('data-dsh-brutal')) applyPalette(saved.preset, saved.custom)
         }, [])
 
         function select(id) {
-          root.dataset.brutalPreset = id
+          applyPalette(id, palette)
           setPreview(id)
           setStorageError(false)
         }
 
+        function edit(scheme, token, value) {
+          const next = { ...draft, [scheme]: { ...draft[scheme], [token]: value } }
+          applyPalette('custom', normalizePalette(next, committed.custom))
+          setDraft(next)
+          setStorageError(false)
+        }
+
+        function cancel() {
+          applyPalette(committed.preset, committed.custom)
+          setPreview(committed.preset)
+          setDraft(committed.custom)
+          setStorageError(false)
+        }
+
         function save() {
+          const next = { preset: preview, custom: preview === 'custom' ? palette : committed.custom }
           try {
-            localStorage.setItem(presetStorageKey, preview)
-            saved = preview
-            setCommitted(preview)
+            const serialized = next.custom === defaultCustomPalette ? next.preset : JSON.stringify(next)
+            localStorage.setItem(presetStorageKey, serialized)
+            saved = next
+            setCommitted(next)
+            setDraft(next.custom)
             setStorageError(false)
           } catch {
             setStorageError(true)
           }
         }
 
+        const customPreset = {
+          labels: { zh: '自定义', en: 'Custom' },
+          swatches: Object.fromEntries(Object.entries(palette).map(([scheme, colors]) => [
+            scheme, [colors.paper, colors.panel, colors.accent],
+          ])),
+        }
+
         return h('div', { className: 'brutal-theme-settings' },
           h('fieldset', { className: 'brutal-theme-presets' },
-            h('legend', null, chinese ? '预设配色' : 'Color presets'),
-            ...Object.entries(themePresets).map(([id, preset]) => h('label', { key: id },
+            h('legend', null, chinese ? '主题配色' : 'Color theme'),
+            ...Object.entries({ ...themePresets, custom: customPreset }).map(([id, preset]) => h('label', { key: id },
               h('input', {
                 type: 'radio', name: 'dsh-brutal-preset', value: id,
                 checked: preview === id, onChange: () => select(id),
@@ -211,13 +290,38 @@ function mountThemeSettings(ctx, root) {
                   style: { '--swatch-paper': colors[0], '--swatch-panel': colors[1], '--swatch-accent': colors[2] },
                 })),
               ),
-              preset.labels[language()],
+              preset.labels[locale],
             )),
           ),
+          preview === 'custom' && h('div', { className: 'brutal-theme-editor' },
+            h('p', null, chinese ? '界面跟随 Harness 当前的亮色或暗色模式。' : 'The interface follows the active light or dark mode in Harness.'),
+            ...Object.entries(draft).map(([scheme, colors]) => {
+              const name = scheme === 'light' ? (chinese ? '亮色' : 'Light') : (chinese ? '暗色' : 'Dark')
+              return h('fieldset', { key: scheme },
+                h('legend', null, name),
+                ...Object.entries(colors).map(([token, value]) => {
+                  const label = customColors[token][locale]
+                  return h('div', { key: token, className: 'brutal-theme-color' },
+                    h('span', null, label),
+                    h('input', {
+                      type: 'color', value: palette[scheme][token], 'aria-label': `${name} ${label}`,
+                      onChange: event => edit(scheme, token, event.target.value),
+                    }),
+                    h('input', {
+                      type: 'text', value, spellCheck: false, autoComplete: 'off', maxLength: 7,
+                      'aria-label': `${name} ${label} HEX`, 'aria-invalid': !hexColor.test(value),
+                      onChange: event => edit(scheme, token, event.target.value),
+                    }),
+                  )
+                }),
+              )
+            }),
+            !valid && h('p', { role: 'alert' }, chinese ? '请输入 #RRGGBB 格式的颜色。' : 'Enter colors in #RRGGBB format.'),
+          ),
           h('div', { className: 'brutal-theme-actions' },
-            h('button', { type: 'button', disabled: committed === preview, onClick: () => select(committed) },
+            h('button', { type: 'button', disabled: !dirty, onClick: cancel },
               chinese ? '取消预览' : 'Cancel preview'),
-            h('button', { type: 'button', disabled: committed === preview, onClick: save },
+            h('button', { type: 'button', disabled: !dirty || (preview === 'custom' && !valid), onClick: save },
               chinese ? '应用主题' : 'Apply theme'),
           ),
           storageError && h('p', { role: 'alert' }, chinese ? '无法保存主题偏好。' : 'Could not save the theme preference.'),
@@ -227,6 +331,7 @@ function mountThemeSettings(ctx, root) {
       return slots.register({ name: 'settings.section', id: 'dsh-brutal', label: title }, ThemeSettings)
     })
   })
+  return () => customStyle.remove()
 }
 
 function styleWindowsMenu() {
@@ -527,7 +632,7 @@ function apply(ctx) {
   style.textContent = stylesheet
   document.head.append(style)
   root.setAttribute('data-dsh-brutal', '')
-  mountThemeSettings(ctx, root)
+  const disposeThemeSettings = mountThemeSettings(ctx, root)
   const feedback = mountGridFeedback(ctx)
   const dismissIntro = playIntro(desktop)
   let windowsMenuStyle = desktop ? styleWindowsMenu() : null
@@ -620,6 +725,7 @@ function apply(ctx) {
     for (const menu of document.querySelectorAll('[data-brutal-permissions]')) delete menu.dataset.brutalPermissions
     root.removeAttribute('data-dsh-brutal')
     delete root.dataset.brutalPreset
+    disposeThemeSettings()
     style.remove()
   })
 }

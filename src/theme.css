@@ -96,6 +96,16 @@ html[data-dsh-brutal][data-brutal-preset]:not([data-brutal-preset="ice"]) body {
   --brutal-code-string-expression: var(--brutal-code-string);
 }
 
+html[data-dsh-brutal][data-brutal-preset="custom"] body {
+  --brutal-secondary: color-mix(in srgb, var(--brutal-ink) 84%, var(--brutal-panel));
+  --brutal-muted: color-mix(in srgb, var(--brutal-ink) 70%, var(--brutal-panel));
+  --brutal-stroke: color-mix(in srgb, var(--brutal-ink) 45%, var(--brutal-panel));
+  --brutal-shadow: rgb(0 0 0 / 16%);
+  --brutal-code-keyword: var(--brutal-accent);
+  --brutal-code-constant: color-mix(in srgb, var(--brutal-ink) 65%, #926db7);
+  --brutal-code-string: color-mix(in srgb, var(--brutal-ink) 65%, #45a384);
+}
+
 /* Event colors follow light/dark appearance independently of the UI preset. */
 html[data-dsh-brutal] body {
   --brutal-warning: #8d5524;
@@ -678,6 +688,60 @@ html[data-dsh-brutal] .brutal-theme-swatch span {
   block-size: 20px;
   border-block-end: 3px solid var(--swatch-accent);
   background: linear-gradient(90deg, var(--swatch-paper) 50%, var(--swatch-panel) 50%);
+}
+
+html[data-dsh-brutal] .brutal-theme-editor {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: 12px;
+  margin-block-start: 12px;
+}
+
+html[data-dsh-brutal] .brutal-theme-editor > p {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--brutal-secondary);
+}
+
+html[data-dsh-brutal] .brutal-theme-editor fieldset {
+  min-inline-size: 0;
+  margin: 0;
+  padding: 8px;
+  border: 1px solid var(--brutal-stroke);
+  background: var(--brutal-panel);
+}
+
+html[data-dsh-brutal] .brutal-theme-editor legend {
+  padding-inline: 4px;
+  font-weight: 600;
+}
+
+html[data-dsh-brutal] .brutal-theme-color {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 44px minmax(0, 6em);
+  align-items: center;
+  gap: 6px;
+  margin-block: 4px;
+  overflow-wrap: anywhere;
+}
+
+html[data-dsh-brutal] .brutal-theme-color input {
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-inline-size: 0;
+  min-block-size: 44px;
+  padding: 4px;
+  border: 1px solid var(--brutal-stroke);
+  background: var(--brutal-paper);
+  color: var(--brutal-ink);
+}
+
+html[data-dsh-brutal] .brutal-theme-color input[type="text"] {
+  font: 14px var(--brutal-mono);
+}
+
+html[data-dsh-brutal] .brutal-theme-color input[aria-invalid="true"] {
+  border-color: var(--brutal-error);
 }
 
 html[data-dsh-brutal] .brutal-theme-actions {
