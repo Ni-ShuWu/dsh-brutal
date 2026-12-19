@@ -20,7 +20,7 @@
 
 ### 通过插件界面安装（npm）
 
-在 DeepSeek Harness 中打开「插件 → 添加插件」，在输入框中填入 `dsh-brutal`，然后确认安装。如需指定版本，例如 0.3.0，可填入 `dsh-brutal@0.3.0`。只需填写包名或包名加版本，不用粘贴整条命令。
+在 DeepSeek Harness 中打开「插件 → 添加插件」，在输入框中填入 `dsh-brutal`，然后确认安装。如需指定版本，例如 0.3.1，可填入 `dsh-brutal@0.3.1`。只需填写包名或包名加版本，不用粘贴整条命令。
 
 ### 通过命令行安装
 
@@ -36,7 +36,7 @@ npx @deepseek-ai/dsh plugin --profile web add dsh-brutal
 dsh plugin --profile desktop add dsh-brutal
 ```
 
-使用本地安装包时，在仓库目录运行 `npm pack`，然后将上述命令中的 `dsh-brutal` 替换为 `.\dsh-brutal-0.3.0.tgz`。
+使用本地安装包时，在仓库目录运行 `npm pack`，然后将上述命令中的 `dsh-brutal` 替换为 `.\dsh-brutal-0.3.1.tgz`。
 
 网页版安装后重启 Web 服务并刷新页面。桌面主窗口每次启动时播放主题入场动画，网页版在首次访问同一地址时播放。桌面原生加载屏和弹出菜单由 Harness 自身绘制。
 
