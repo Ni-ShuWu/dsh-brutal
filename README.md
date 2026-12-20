@@ -20,7 +20,7 @@
 
 ### From the Plugins screen (npm)
 
-In DeepSeek Harness, open **Plugins → Add plugin**, enter `dsh-brutal`, and confirm. To install a specific version, enter the package name and version together, such as `dsh-brutal@0.3.0`.
+In DeepSeek Harness, open **Plugins → Add plugin**, enter `dsh-brutal`, and confirm. To install a specific version, enter the package name and version together, such as `dsh-brutal@0.3.1`.
 
 ### From the command line
 
@@ -36,7 +36,7 @@ The desktop app creates a separate `desktop` profile on first launch. Quit the a
 dsh plugin --profile desktop add dsh-brutal
 ```
 
-For a local install, run `npm pack` from this repository and replace `dsh-brutal` in the installation command with `.\dsh-brutal-0.3.0.tgz`.
+For a local install, run `npm pack` from this repository and replace `dsh-brutal` in the installation command with `.\dsh-brutal-0.3.1.tgz`.
 
 After installing in the web profile, restart the web service and refresh the page. The intro plays each time the desktop app starts and the first time you open the web app at a given address. Harness renders the native desktop loading screen and pop-up menus.
 

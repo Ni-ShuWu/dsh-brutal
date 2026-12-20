@@ -194,13 +194,14 @@ html[data-dsh-brutal] ::-webkit-scrollbar-thumb {
 
 html[data-dsh-brutal] :is([data-phase][class$="_root"], [data-phase][class*="_root "]) {
   --brutal-grid-flash: var(--brutal-active-grid, var(--brutal-grid));
+  --brutal-grid-size: 96px 96px, 96px 96px, 32px 32px;
   background-color: var(--brutal-field);
   background-image:
     linear-gradient(var(--brutal-grid-flash) 1px, transparent 1px),
     linear-gradient(90deg, var(--brutal-grid-flash) 1px, transparent 1px),
     radial-gradient(circle, var(--brutal-grid-flash) 1px, transparent 1px);
   background-position: -1px -1px, -1px -1px, -1px -1px;
-  background-size: 56px 56px, 56px 56px, 14px 14px;
+  background-size: var(--brutal-grid-size);
 }
 
 html[data-dsh-brutal] [data-brutal-agent-active] {
@@ -233,7 +234,7 @@ html[data-dsh-brutal] [data-brutal-full-access]::after {
     linear-gradient(90deg, var(--brutal-scan-ink) 1px, transparent 1px),
     radial-gradient(circle, var(--brutal-scan-ink) 1px, transparent 1px);
   background-position: -1px -1px;
-  background-size: 56px 56px, 56px 56px, 14px 14px;
+  background-size: var(--brutal-grid-size);
 }
 
 html[data-dsh-brutal] [data-brutal-sweep]::before {
@@ -349,19 +350,19 @@ html[data-dsh-brutal] :where(button, [role="button"]):is([aria-pressed="true"], 
   --brutal-button-mark: var(--brutal-accent);
 }
 
-/* The composer also uses its primary button for Stop, whose icon is a square. */
-html[data-dsh-brutal] [data-composer-card] button:is([class$="_primary"], [class*="_primary "]):not(:has(> svg > rect)) {
+/* Send and Stop share the same primary action styling. */
+html[data-dsh-brutal] [data-composer-card] button:is([class$="_primary"], [class*="_primary "]) {
   --brutal-button-edge: var(--brutal-accent);
   --brutal-button-mark: color-mix(in srgb, var(--brutal-accent-ink) 50%, transparent);
   background-color: var(--brutal-accent);
   color: var(--brutal-accent-ink);
 }
 
-html[data-dsh-brutal] [data-composer-card] button:is([class$="_primary"], [class*="_primary "]):not(:has(> svg > rect), :disabled):hover {
+html[data-dsh-brutal] [data-composer-card] button:is([class$="_primary"], [class*="_primary "]):not(:disabled):hover {
   background-color: var(--dsw-alias-button-primary-hover);
 }
 
-html[data-dsh-brutal] [data-composer-card] button:is([class$="_primary"], [class*="_primary "]):not(:has(> svg > rect)):disabled {
+html[data-dsh-brutal] [data-composer-card] button:is([class$="_primary"], [class*="_primary "]):disabled {
   --brutal-button-edge: var(--brutal-stroke);
   --brutal-button-mark: var(--brutal-corner);
   background-color: var(--brutal-active);
@@ -578,10 +579,21 @@ html[data-dsh-brutal] [data-brutal-permissions] button[role="menuitem"]:is([clas
 }
 
 /* Keep disclosure controls in the work trace without framing each log row. */
-html[data-dsh-brutal] :is([data-chat-flow-kind], [data-step-process-content]) :is([data-disclosure-header], button[aria-expanded]:not([data-turn-process])) {
+html[data-dsh-brutal] :is([data-chat-flow-kind], [data-step-process-content]) :is(
+  [data-disclosure-header],
+  [data-disclosure-row] :is(button, [role="button"]),
+  button[aria-expanded]:not([data-turn-process])
+) {
   border-color: transparent;
   background-image: none !important;
   box-shadow: none !important;
+}
+
+/* The clickable row inside the header receives the global button frame. */
+html[data-dsh-brutal] :is([data-chat-flow-kind], [data-step-process-content]) [data-disclosure-row] {
+  --brutal-button-edge: color-mix(in srgb, var(--brutal-rule) 60%, transparent);
+  background-image: none !important;
+  box-shadow: inset 0 -1px var(--brutal-button-edge) !important;
 }
 
 html[data-dsh-brutal] :is([data-chat-flow-kind], [data-step-process-content]) :is([data-disclosure-header], button[aria-expanded]):hover:not(:disabled) {
